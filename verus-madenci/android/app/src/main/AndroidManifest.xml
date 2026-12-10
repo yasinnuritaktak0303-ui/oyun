@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- İzinler ve nedenleri (aynı açıklamalar uygulamanın Ayarlar > İzinler bölümünde de gösterilir) -->
+    <!-- Havuza (stratum) bağlanmak; havuz, fiyat ve ağ API'lerini okumak için -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Madenciliği ekran kapalıyken de sürdüren ön plan servisi için -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- Android 14+: madencilik hazır bir servis türüne uymadığı için "specialUse" türü -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Android 13+: hashrate, sıcaklık ve Durdur butonlu kalıcı bildirimi göstermek için -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Ekran kapalıyken CPU'nun uykuya geçip madenciliği kesmemesi için -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Kullanıcı onaylarsa sistemin pil optimizasyonu servisi öldürmesin diye -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Yalnızca kullanıcı "Telefon açılınca başlat" seçeneğini açarsa kullanılır (varsayılan kapalı) -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Verus adresini QR koddan okumak için; başka hiçbir amaçla kullanılmaz -->
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme">
+
+        <activity
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
+            android:name=".MainActivity"
+            android:label="@string/title_activity_main"
+            android:theme="@style/AppTheme.NoActionBarLaunch"
+            android:launchMode="singleTask"
+            android:exported="true">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+        </activity>
+
+        <service
+            android:name=".miner.MinerService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Kullanıcının kendisinin başlattığı ve kalıcı bildirimden durdurabildiği CPU kripto para madenciliği (VerusHash 2.2)." />
+        </service>
+
+        <receiver
+            android:name=".miner.BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths"></meta-data>
+        </provider>
+    </application>
+</manifest>

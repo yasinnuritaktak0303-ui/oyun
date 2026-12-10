@@ -1,0 +1,19 @@
+{
+  "name": "verus-madenci",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android için VerusHash 2.2 (VRSC) CPU madencisi - Capacitor + Kotlin",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "sync": "cap sync android",
+    "open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/preferences": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.1"
+  }
+}

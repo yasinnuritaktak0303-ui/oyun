@@ -1,0 +1,5 @@
+node_modules/
+build/
+ccminer-commit.txt
+# Derlenen madenci binary'si depoya konmaz; scripts/build-ccminer.sh ile üretilir.
+android/app/src/main/jniLibs/arm64-v8a/libccminer.so

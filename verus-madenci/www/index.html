@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<meta name="color-scheme" content="dark">
+<title>Verus Madenci</title>
+<style>
+:root{
+  --bg:#0d1117; --panel:#161b22; --panel2:#1c232c; --line:#2a323d; --text:#e6edf3; --mute:#8b98a7;
+  --acc:#3fb6ff; --ok:#3fcf8e; --warn:#f2b84b; --orange:#ff8f3f; --err:#ff5d5d; --pause:#8c9bff;
+  --r:14px; --safe-top:max(env(safe-area-inset-top),20px); --safe-bot:env(safe-area-inset-bottom);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{min-height:100vh;overflow-x:hidden}
+h1{font-size:20px;margin:0}
+h2{font-size:15px;margin:0 0 10px;color:var(--mute);font-weight:600;letter-spacing:.02em;text-transform:uppercase}
+h3{font-size:16px;margin:16px 0 8px}
+p{margin:8px 0}
+a{color:var(--acc)}
+small,.mute{color:var(--mute)}
+.hidden{display:none!important}
+.screen{max-width:520px;margin:0 auto;padding:calc(var(--safe-top) + 8px) 14px calc(84px + var(--safe-bot))}
+.screen.full{padding-bottom:calc(24px + var(--safe-bot))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:12px 0}
+.row{display:flex;align-items:center;gap:10px}
+.row.between{justify-content:space-between}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:var(--panel2);border-radius:10px;padding:10px 11px;min-width:0}
+.stat .k{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat .v{font-size:19px;font-weight:650;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.stat .v small{font-size:12px;font-weight:500}
+.btn{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:11px;padding:11px 14px;font:inherit;font-weight:600;cursor:pointer}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#04131d}
+.btn.danger{background:var(--err);border-color:var(--err);color:#200}
+.btn.block{width:100%}
+.btn:disabled{opacity:.45}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--panel2);border:1px solid var(--line)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.st-mining .dot{background:var(--ok);box-shadow:0 0 0 4px #3fcf8e22}
+.st-connecting .dot{background:var(--warn)}
+.st-retrying .dot{background:var(--orange)}
+.st-error .dot{background:var(--err)}
+.st-paused .dot{background:var(--pause)}
+label{display:block;font-size:13px;color:var(--mute);margin:12px 0 5px}
+input[type=text],input[type=number],select,textarea{width:100%;background:#0b0f14;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 12px;font:inherit;outline:none}
+input:focus,select:focus{border-color:var(--acc)}
+input.bad{border-color:var(--err)} input.good{border-color:var(--ok)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.switch:last-child{border-bottom:0}
+.switch span{font-size:14px}
+.switch input{width:46px;height:26px;appearance:none;background:#30363d;border-radius:99px;position:relative;flex:none;cursor:pointer;transition:.2s}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.switch input:checked{background:var(--ok)} .switch input:checked::after{left:23px}
+.hint{font-size:12px;color:var(--mute);margin-top:4px}
+.err{color:var(--err);font-size:13px;margin-top:6px}
+.warnbox{background:#2b2110;border:1px solid #5c4515;color:#ffd99a;border-radius:10px;padding:10px 12px;font-size:13px;margin-top:10px}
+.errbox{background:#2d1416;border:1px solid #6b2328;color:#ffb3b3;border-radius:10px;padding:10px 12px;font-size:13px;margin-top:10px;word-break:break-word}
+.infobox{background:#122233;border:1px solid #1f3b57;color:#b9dcff;border-radius:10px;padding:10px 12px;font-size:13px;margin-top:10px}
+/* büyük başlat/durdur */
+.bigwrap{display:flex;flex-direction:column;align-items:center;padding:10px 0 4px}
+.big{width:150px;height:150px;border-radius:50%;border:0;font-family:inherit;font-size:21px;font-weight:800;line-height:1.1;letter-spacing:.04em;color:#04131d;background:radial-gradient(circle at 35% 30%,#7fd4ff,#1d9be6);box-shadow:0 10px 30px #1d9be633;cursor:pointer}
+.big.stop{background:radial-gradient(circle at 35% 30%,#ff9b9b,#e64545);color:#2a0505;box-shadow:0 10px 30px #e6454533}
+.big:active{transform:scale(.97)}
+.big small{display:block;font-size:12px;font-weight:600;opacity:.8;margin-top:4px;color:inherit}
+.statusline{margin-top:12px;text-align:center;font-size:14px}
+canvas{width:100%;height:170px;display:block}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.kv:last-child{border-bottom:0}
+.kv b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+ul.assume{margin:6px 0 0;padding-left:18px;font-size:12.5px;color:var(--mute)}
+ul.assume li{margin:3px 0}
+/* alt gezinme */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#0f141bf2;backdrop-filter:blur(8px);border-top:1px solid var(--line);display:flex;padding:6px 6px calc(6px + var(--safe-bot));z-index:5}
+nav.tabs button{flex:1;background:none;border:0;color:var(--mute);font-family:inherit;font-size:12px;font-weight:600;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+nav.tabs button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8}
+nav.tabs button.on{color:var(--acc)}
+/* log */
+pre.log{background:#05080c;border:1px solid var(--line);border-radius:10px;padding:10px;font:11.5px/1.45 ui-monospace,Menlo,Consolas,monospace;height:calc(100vh - 230px);min-height:260px;overflow:auto;white-space:pre-wrap;word-break:break-all;margin:0;color:#c9d4df}
+.l-ok{color:#7fe3b0}.l-bad{color:#ff9a9a}.l-app{color:#9ccfff}.l-job{color:#d8c27a}
+/* çiftlik */
+.worker{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.worker:last-child{border-bottom:0}
+.worker .n{font-weight:600;word-break:break-all}
+.worker .h{font-variant-numeric:tabular-nums;text-align:right}
+/* modallar */
+.modal{position:fixed;inset:0;background:#000c;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;width:100%;max-width:420px}
+video#qrVideo{width:100%;border-radius:12px;background:#000;aspect-ratio:1/1;object-fit:cover}
+.perm{padding:12px 0;border-bottom:1px solid var(--line)}
+.perm:last-child{border-bottom:0}
+.perm b{display:block}
+.perm .row{margin-top:6px}
+.tag{font-size:11px;padding:2px 7px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);color:var(--mute)}
+.tag.ok{color:var(--ok);border-color:#22563d}.tag.no{color:var(--warn);border-color:#5c4515}
+.logo{width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,#3fb6ff,#1a5fd1);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:24px;color:#fff}
+ol.risk{padding-left:20px} ol.risk li{margin:8px 0}
+.toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-bot));transform:translateX(-50%);background:#222c38;border:1px solid var(--line);padding:10px 14px;border-radius:10px;font-size:14px;z-index:30;max-width:90vw}
+</style>
+</head>
+<body>
+
+<!-- ============================================================ TARAYICI (uygulama dışı) -->
+<section id="scrNoApp" class="screen full hidden">
+  <div class="row" style="margin-top:20px"><div class="logo">V</div><div><h1>Verus Madenci</h1><small>VerusHash 2.2 · Android</small></div></div>
+  <div class="card">
+    <h3 style="margin-top:0">Madencilik için uygulamayı kur</h3>
+    <p>Bu sayfa şu anda düz bir tarayıcıda açık. Tarayıcı içinden gerçek madencilik yapılamaz ve bu sayfa sahte ya da örnek veri göstermez.</p>
+    <p>Madencilik; telefonun işlemcisinde çalışan yerel bir madenci (ccminer, Verus 2.2 ARM) gerektirir. Bunun için Android uygulamasını kurun:</p>
+    <a id="apkLink" class="btn primary block" style="display:block;text-align:center;text-decoration:none;margin-top:12px" href="#">APK'yı indir (Android, arm64)</a>
+    <p class="hint">Yalnızca 64 bit ARM (arm64-v8a) Android 8.0+ telefonlarda çalışır. Kurulum için “bilinmeyen kaynaklardan yükleme” izni gerekebilir.</p>
+  </div>
+</section>
+
+<!-- ============================================================ İLK AÇILIŞ ONAYI -->
+<section id="scrConsent" class="screen full hidden">
+  <div class="row" style="margin-top:12px"><div class="logo">V</div><div><h1>Başlamadan önce</h1><small>Lütfen dikkatlice okuyun</small></div></div>
+  <div class="card">
+    <p>Bu uygulama telefonunuzun işlemcisini kullanarak <b>Verus (VRSC)</b> kripto parasını gerçekten kazar (VerusHash 2.2).</p>
+    <ol class="risk">
+      <li><b>İşlemci yoğun kullanılır.</b> Madencilik çalışırken seçtiğiniz sayıda çekirdek sürekli tam yükte çalışır; telefon yavaşlayabilir.</li>
+      <li><b>Telefon ısınır.</b> Uzun süreli yük cihazı ısıtır. Sıcaklık sınırı aşılınca madencilik otomatik durur, ancak ısı yine de bileşenleri yorabilir.</li>
+      <li><b>Pil yıpranabilir.</b> Sürekli yük ve ısı, bataryanın ömrünü kısaltabilir; şarjdayken kazmak da bataryayı ısıtır.</li>
+      <li><b>Kazanç çok düşük olabilir.</b> Bir telefonun hashrate'i ağın küçük bir kısmıdır; elektrik maliyeti ve cihaz yıpranması kazançtan fazla olabilir. Uygulama gerçek verilerle bir tahmin gösterir, garanti vermez.</li>
+      <li><b>Madencilik asla gizlice başlamaz.</b> Yalnızca siz Başlat'a bastığınızda çalışır; çalışırken her zaman Durdur butonlu bir bildirim görünür.</li>
+      <li><b>Geliştirici payı yok (%0).</b> Bulunan tüm share'ler yalnızca sizin girdiğiniz adrese gider.</li>
+    </ol>
+    <div class="switch"><span>Yukarıdakileri okudum ve anladım</span><input type="checkbox" id="consentChk"></div>
+    <button class="btn primary block" id="consentBtn" disabled style="margin-top:12px">Kabul ediyorum, devam et</button>
+  </div>
+</section>
+
+<!-- ============================================================ İZİNLER (ilk açılışta ve Ayarlar'da) -->
+<section id="scrPerms" class="screen full hidden">
+  <h1 style="margin-top:12px">İzinler</h1>
+  <p class="mute">Uygulamanın istediği her izin ve nedeni aşağıdadır. İzin vermemek uygulamayı bozmaz; sadece ilgili özellik çalışmaz.</p>
+  <div class="card" id="permList"></div>
+  <button class="btn primary block" id="permDone">Devam</button>
+</section>
+
+<!-- ============================================================ ANA EKRAN -->
+<section id="scrHome" class="screen hidden" data-tab="home">
+  <div class="row between">
+    <h1>Verus Madenci</h1>
+    <span class="pill" id="statePill"><span class="dot"></span><span id="stateText">—</span></span>
+  </div>
+
+  <div class="card">
+    <div class="bigwrap">
+      <button class="big" id="bigBtn">BAŞLAT<small id="bigSub"></small></button>
+      <div class="statusline" id="statusLine">—</div>
+    </div>
+    <div id="homeMsg"></div>
+  </div>
+
+  <div class="grid">
+    <div class="stat"><div class="k">Anlık hashrate</div><div class="v" id="sHash">—</div></div>
+    <div class="stat"><div class="k">15 dk ortalama</div><div class="v" id="sAvg">—</div></div>
+    <div class="stat"><div class="k">Kabul edilen share</div><div class="v" id="sAcc" style="color:var(--ok)">—</div></div>
+    <div class="stat"><div class="k">Reddedilen share</div><div class="v" id="sRej" style="color:var(--err)">—</div></div>
+    <div class="stat"><div class="k">Çalışma süresi</div><div class="v" id="sUp">—</div></div>
+    <div class="stat"><div class="k">Fiilen kazma süresi</div><div class="v" id="sMine">—</div></div>
+    <div class="stat"><div class="k">Batarya sıcaklığı</div><div class="v" id="sTemp">—</div></div>
+    <div class="stat"><div class="k">Termal durum</div><div class="v" id="sTherm">—</div></div>
+    <div class="stat"><div class="k">Pil</div><div class="v" id="sBat">—</div></div>
+    <div class="stat"><div class="k">Havuz</div><div class="v" id="sPool" style="font-size:14px">—</div></div>
+  </div>
+
+  <div class="card">
+    <div class="row between"><h2 style="margin:0">Son 1 saat (MH/s)</h2><small id="chartMax"></small></div>
+    <canvas id="chart" width="700" height="340"></canvas>
+  </div>
+
+  <div class="card">
+    <div class="row between"><h2 style="margin:0">Havuz bakiyesi</h2><small id="balUpd"></small></div>
+    <div id="balBody"><p class="mute">Adres ayarlanınca havuz API'sinden okunur.</p></div>
+  </div>
+
+  <div class="card">
+    <div class="row between"><h2 style="margin:0">Tahmini kazanç</h2><small id="estUpd"></small></div>
+    <div id="estBody"><p class="mute">Ağ verileri yükleniyor…</p></div>
+  </div>
+</section>
+
+<!-- ============================================================ ÇİFTLİK -->
+<section id="scrFarm" class="screen hidden" data-tab="farm">
+  <div class="row between"><h1>Çiftlik</h1><button class="btn" id="farmRefresh">Yenile</button></div>
+  <p class="mute" id="farmSub">Aynı adresteki tüm worker'lar (havuz API'si).</p>
+  <div class="card" id="farmBody"><p class="mute">Yükleniyor…</p></div>
+</section>
+
+<!-- ============================================================ LOG -->
+<section id="scrLog" class="screen hidden" data-tab="log">
+  <div class="row between"><h1>Log</h1><small id="logCount"></small></div>
+  <div class="row" style="margin:10px 0">
+    <button class="btn" id="logCopy" style="flex:1">Kopyala</button>
+    <button class="btn" id="logShare" style="flex:1">Paylaş</button>
+    <label class="row" style="margin:0;flex:none;font-size:13px"><input type="checkbox" id="logFollow" checked style="width:auto"> Takip</label>
+  </div>
+  <pre class="log" id="logPre">Log yok.</pre>
+</section>
+
+<!-- ============================================================ AYARLAR / KURULUM -->
+<section id="scrSettings" class="screen hidden" data-tab="settings">
+  <h1 id="setTitle">Ayarlar</h1>
+  <p class="mute hidden" id="setWizardNote">Kurulum: madencilik için kendi Verus adresinizi ve havuzu seçin.</p>
+
+  <div class="card">
+    <h2>Cüzdan</h2>
+    <label for="fAddr">Verus adresiniz (R ile başlar)</label>
+    <div class="row">
+      <input type="text" id="fAddr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="R…">
+      <button class="btn" id="qrBtn" title="QR ile oku" style="flex:none">QR</button>
+    </div>
+    <div class="hint" id="addrHint">Ödemeler doğrudan bu adrese yapılır. Base58check ile doğrulanır.</div>
+  </div>
+
+  <div class="card">
+    <h2>Havuz</h2>
+    <label for="fPool">Ana havuz</label>
+    <select id="fPool"></select>
+    <div id="fPoolCustom" class="hidden">
+      <label for="fPoolUrl">Özel stratum adresi</label>
+      <input type="text" id="fPoolUrl" placeholder="stratum+tcp://sunucu:port" autocapitalize="off" spellcheck="false">
+      <label for="fPoolPass">Şifre (password) alanı</label>
+      <input type="text" id="fPoolPass" placeholder="x" autocapitalize="off" spellcheck="false">
+    </div>
+    <label for="fBackup">Yedek havuz (ana havuza 3 denemede bağlanılamazsa)</label>
+    <select id="fBackup"></select>
+    <div id="fBackupCustom" class="hidden">
+      <label for="fBackupUrl">Yedek özel stratum adresi</label>
+      <input type="text" id="fBackupUrl" placeholder="stratum+tcp://sunucu:port" autocapitalize="off" spellcheck="false">
+      <label for="fBackupPass">Yedek şifre alanı</label>
+      <input type="text" id="fBackupPass" placeholder="x" autocapitalize="off" spellcheck="false">
+    </div>
+    <label for="fFee">Havuz ücreti (%) — kazanç tahmininde kullanılır</label>
+    <input type="number" id="fFee" min="0" max="20" step="0.1">
+    <div class="hint" id="feeHint"></div>
+    <label for="fWorker">Worker adı</label>
+    <input type="text" id="fWorker" maxlength="32" autocapitalize="off" spellcheck="false">
+    <div class="hint">Havuzda bu cihazı ayırt etmek için. Yalnızca harf, rakam, - ve _.</div>
+    <label for="fThreads">Thread sayısı: <b id="threadsVal">—</b> / <span id="coresVal">—</span> çekirdek</label>
+    <input type="range" id="fThreads" min="1" max="8" step="1">
+    <div class="hint">Varsayılan: çekirdek sayısının yarısı. Daha fazla thread = daha fazla ısı ve pil tüketimi.</div>
+  </div>
+
+  <div class="card">
+    <h2>Cihaz koruması</h2>
+    <label for="fMaxT">Durma sıcaklığı (°C, batarya)</label>
+    <input type="number" id="fMaxT" min="30" max="60" step="0.5">
+    <label for="fResT">Devam sıcaklığı (°C)</label>
+    <input type="number" id="fResT" min="25" max="58" step="0.5">
+    <div class="hint">Termal durum SEVERE veya üstü olduğunda da madencilik her zaman durur.</div>
+    <label for="fMinBat">Pil bu seviyenin altına düşünce dur (%)</label>
+    <input type="number" id="fMinBat" min="0" max="100" step="1">
+    <div class="switch" style="margin-top:8px"><span>Sadece şarjdayken kaz</span><input type="checkbox" id="fCharging"></div>
+    <div class="switch"><span>Telefon açılınca madenciliği sürdür<br><small>Yalnızca kapanmadan önce siz çalıştırıyorduysanız; bildirim her zaman görünür.</small></span><input type="checkbox" id="fBoot"></div>
+  </div>
+
+  <div class="card">
+    <h2>Geliştirici payı</h2>
+    <div class="kv"><span>Geliştirici payı</span><b>%0 (yok)</b></div>
+    <p class="hint">Bu uygulama hashrate'inizin hiçbir kısmını geliştiriciye yönlendirmez; kapatılacak bir pay yoktur. Madenciye verilen tam komut satırı (havuz, adres.worker) Log ekranında görünür.</p>
+  </div>
+
+  <div id="setErr"></div>
+  <button class="btn primary block" id="saveBtn">Kaydet</button>
+
+  <div class="card" id="setExtra">
+    <h2>Diğer</h2>
+    <button class="btn block" id="openPerms">İzinleri ve nedenlerini göster</button>
+    <div class="kv" style="margin-top:8px"><span>Cihaz</span><b id="devInfo">—</b></div>
+    <div class="kv"><span>Madenci dosyası</span><b id="binInfo">—</b></div>
+  </div>
+</section>
+
+<!-- ============================================================ ALT GEZİNME -->
+<nav class="tabs hidden" id="tabs">
+  <button data-go="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Ana</button>
+  <button data-go="farm"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/></svg>Çiftlik</button>
+  <button data-go="log"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg>Log</button>
+  <button data-go="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ayarlar</button>
+</nav>
+
+<!-- QR modalı -->
+<div class="modal hidden" id="qrModal">
+  <div class="box">
+    <h3 style="margin-top:0">Adres QR kodunu okutun</h3>
+    <video id="qrVideo" playsinline muted></video>
+    <div id="qrMsg" class="hint">Kamera yalnızca QR okumak için kullanılır; görüntü kaydedilmez veya gönderilmez.</div>
+    <button class="btn block" id="qrClose" style="margin-top:12px">Kapat</button>
+  </div>
+</div>
+
+<!-- Bildirim izni açıklaması (başlatmadan önce) -->
+<div class="modal hidden" id="explainModal">
+  <div class="box">
+    <h3 style="margin-top:0" id="exTitle"></h3>
+    <p id="exText"></p>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" id="exNo" style="flex:1">Şimdi değil</button>
+      <button class="btn primary" id="exYes" style="flex:1">İzin ver</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* =====================================================================================
+   Verus Madenci — arayüz
+   Bu dosyadaki her sayı ya yerel madenciden (MinerPlugin), ya cihazdan, ya da gerçek
+   API'lerden (havuz, Verus ağı, CoinGecko) gelir. Demo / örnek veri yoktur.
+   ===================================================================================== */
+
+// Uygulama dışında açılınca gösterilen indirme bağlantısı (GitHub Releases'e yüklediğiniz APK).
+const APK_URL = 'https://github.com/yasinnuritaktak0303-ui/oyun/releases/latest/download/verus-madenci.apk';
+
+const POOLS = [
+  { id:'luck-na',  name:'Luckpool — Kuzey Amerika', url:'stratum+tcp://na.luckpool.net:3956', pass:'x', api:'luckpool', fee:1 },
+  { id:'luck-eu',  name:'Luckpool — Avrupa',        url:'stratum+tcp://eu.luckpool.net:3956', pass:'x', api:'luckpool', fee:1 },
+  { id:'luck-ap',  name:'Luckpool — Asya',          url:'stratum+tcp://ap.luckpool.net:3956', pass:'x', api:'luckpool', fee:1 },
+  { id:'zerg-eu',  name:'Zergpool — Avrupa',        url:'stratum+tcp://verushash.eu.mine.zergpool.com:3300',   pass:'c=VRSC,mc=VRSC,ID={worker}', api:'zergpool', fee:0.5 },
+  { id:'zerg-na',  name:'Zergpool — Kuzey Amerika', url:'stratum+tcp://verushash.na.mine.zergpool.com:3300',   pass:'c=VRSC,mc=VRSC,ID={worker}', api:'zergpool', fee:0.5 },
+  { id:'zerg-as',  name:'Zergpool — Asya',          url:'stratum+tcp://verushash.asia.mine.zergpool.com:3300', pass:'c=VRSC,mc=VRSC,ID={worker}', api:'zergpool', fee:0.5 },
+  { id:'custom',   name:'Özel stratum adresi…',     url:'', pass:'x', api:null, fee:null },
+];
+const NO_BACKUP = { id:'none', name:'Yedek havuz yok' };
+
+const API = {
+  verusRpc: 'https://api.verus.services',
+  explorer: 'https://explorer.verus.io/api',
+  coingecko: 'https://api.coingecko.com/api/v3/simple/price?ids=verus-coin&vs_currencies=try,usd',
+  luckMiner: a => `https://luckpool.net/verus/miner/${a}`,
+  luckStats: 'https://luckpool.net/verus/stats',
+  zergWallet: a => `https://zergpool.com/api/walletEx?address=${a}`,
+  zergCurrencies: 'https://zergpool.com/api/currencies',
+};
+const BLOCK_TIME_S = 60;           // Verus hedef blok süresi (protokol parametresi)
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ------------------------------------------------------------------ yerel köprü */
+const Cap = window.Capacitor;
+const isNative = !!(Cap && typeof Cap.isNativePlatform === 'function' && Cap.isNativePlatform() && Cap.getPlatform && Cap.getPlatform() === 'android');
+const plugin = name => (Cap && Cap.Plugins && Cap.Plugins[name]) || (Cap && Cap.registerPlugin ? Cap.registerPlugin(name) : null);
+const Miner = isNative ? plugin('MinerPlugin') : null;
+const Http  = isNative ? plugin('CapacitorHttp') : null;
+const Prefs = isNative ? plugin('Preferences') : null;
+
+/* ------------------------------------------------------------------ SHA-256 + base58check */
+const SHA = (() => {
+  // Sabitler tanımdan hesaplanır: ilk 64 asalın küpkökleri / ilk 8 asalın karekökleri (kesirli kısım * 2^32)
+  const primes = []; for (let n = 2; primes.length < 64; n++) if (primes.every(p => n % p)) primes.push(n);
+  const frac = x => Math.floor((x - Math.floor(x)) * 4294967296) >>> 0;
+  const K = primes.map(p => frac(Math.cbrt(p)));
+  const H0 = primes.slice(0, 8).map(p => frac(Math.sqrt(p)));
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  return function sha256(msg) {
+    const l = msg.length, bitLen = l * 8;
+    const withPad = new Uint8Array(((l + 9 + 63) >> 6) << 6);
+    withPad.set(msg); withPad[l] = 0x80;
+    const dv = new DataView(withPad.buffer);
+    dv.setUint32(withPad.length - 8, Math.floor(bitLen / 4294967296)); dv.setUint32(withPad.length - 4, bitLen >>> 0);
+    const H = H0.slice(), W = new Uint32Array(64);
+    for (let off = 0; off < withPad.length; off += 64) {
+      for (let i = 0; i < 16; i++) W[i] = dv.getUint32(off + i * 4);
+      for (let i = 16; i < 64; i++) {
+        const s0 = rotr(W[i-15], 7) ^ rotr(W[i-15], 18) ^ (W[i-15] >>> 3);
+        const s1 = rotr(W[i-2], 17) ^ rotr(W[i-2], 19) ^ (W[i-2] >>> 10);
+        W[i] = (W[i-16] + s0 + W[i-7] + s1) >>> 0;
+      }
+      let [a, b, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i++) {
+        const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        const t1 = (h + S1 + ((e & f) ^ (~e & g)) + K[i] + W[i]) >>> 0;
+        const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        const t2 = (S0 + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+        h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+      }
+      H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+      H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+    }
+    const out = new Uint8Array(32), odv = new DataView(out.buffer);
+    H.forEach((v, i) => odv.setUint32(i * 4, v));
+    return out;
+  };
+})();
+const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+function b58decode(s) {
+  let n = 0n;
+  for (const ch of s) { const d = B58.indexOf(ch); if (d < 0) return null; n = n * 58n + BigInt(d); }
+  const bytes = [];
+  while (n > 0n) { bytes.unshift(Number(n & 255n)); n >>= 8n; }
+  for (const ch of s) { if (ch === '1') bytes.unshift(0); else break; }
+  return new Uint8Array(bytes);
+}
+/** Verus R-adresi: 25 bayt = sürüm(60) + hash160 + sha256d sağlama toplamı(4). */
+function validVerusAddress(a) {
+  if (!/^R[1-9A-HJ-NP-Za-km-z]{33}$/.test(a)) return false;
+  const raw = b58decode(a);
+  if (!raw || raw.length !== 25 || raw[0] !== 60) return false;
+  const chk = SHA(SHA(raw.slice(0, 21)));
+  for (let i = 0; i < 4; i++) if (chk[i] !== raw[21 + i]) return false;
+  return true;
+}
+
+/* ------------------------------------------------------------------ biçimlendirme */
+const fmtMH = hs => (hs == null || !isFinite(hs)) ? '—' : (hs / 1e6).toFixed(2);
+function fmtHash(hs) {
+  if (hs == null || !isFinite(hs)) return '—';
+  const u = [['TH/s',1e12],['GH/s',1e9],['MH/s',1e6],['kH/s',1e3],['H/s',1]];
+  for (const [n, v] of u) if (hs >= v || v === 1) return (hs / v).toFixed(hs / v >= 100 ? 0 : 2) + ' ' + n;
+}
+function fmtDur(s) {
+  if (s == null || !isFinite(s)) return '—';
+  s = Math.floor(s); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
+  if (d) return `${d}g ${h}s ${m}dk`;
+  if (h) return `${h}s ${m}dk`;
+  return `${m}dk ${ss}sn`;
+}
+const nf = (v, d = 4) => (v == null || !isFinite(v)) ? '—' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const tl = v => (v == null || !isFinite(v)) ? '—' : Number(v).toLocaleString('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: v < 1 ? 4 : 2 });
+const ago = ms => { if (!ms) return '—'; const s = Math.max(0, (Date.now() - ms) / 1000); return s < 60 ? `${Math.floor(s)} sn önce` : s < 3600 ? `${Math.floor(s/60)} dk önce` : s < 86400 ? `${Math.floor(s/3600)} sa önce` : `${Math.floor(s/86400)} gün önce`; };
+const clock = () => new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+function toast(msg, ms = 2600) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
+
+const STATE_TR = { stopped:'Durduruldu', connecting:'Bağlanıyor', mining:'Kazıyor', retrying:'Yeniden deneniyor', error:'Hata', paused:'Duraklatıldı' };
+const THERM_TR = { NONE:'Normal', LIGHT:'Hafif', MODERATE:'Orta', SEVERE:'Ciddi', CRITICAL:'Kritik', EMERGENCY:'Acil', SHUTDOWN:'Kapanıyor', UNSUPPORTED:'Desteklenmiyor' };
+
+/* ------------------------------------------------------------------ HTTP (CapacitorHttp → CORS yok) */
+async function httpJson(url, opts = {}) {
+  const req = { url, headers: { Accept: 'application/json', ...(opts.headers || {}) }, connectTimeout: 15000, readTimeout: 20000 };
+  let r;
+  if (opts.body !== undefined) r = await Http.post({ ...req, headers: { ...req.headers, 'Content-Type': 'application/json' }, data: opts.body });
+  else r = await Http.get(req);
+  if (r.status < 200 || r.status >= 300) throw new Error(`HTTP ${r.status}`);
+  let d = r.data;
+  if (typeof d === 'string') { try { d = JSON.parse(d); } catch { const n = Number(d.trim()); if (d.trim() !== '' && isFinite(n)) return n; throw new Error('JSON değil'); } }
+  return d;
+}
+async function rpc(method, params = []) {
+  const j = await httpJson(API.verusRpc, { body: { jsonrpc: '1.0', id: 'vm', method, params } });
+  if (j && j.error) throw new Error(j.error.message || 'RPC hatası');
+  return j && 'result' in j ? j.result : j;
+}
+const num = v => { if (v == null || v === '') return null; const n = typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : null; };
+/** API yanıtı içinde anahtarı desene uyan ilk sayısal değeri bulur (alan adları havuzlar arasında farklı). */
+function findNum(obj, re, depth = 3) {
+  if (!obj || typeof obj !== 'object' || depth < 0) return null;
+  for (const [k, v] of Object.entries(obj)) if (re.test(k)) { const n = num(v); if (n != null) return n; }
+  for (const v of Object.values(obj)) if (v && typeof v === 'object') { const n = findNum(v, re, depth - 1); if (n != null) return n; }
+  return null;
+}
+function parseHashStr(v) {
+  if (v == null) return null;
+  if (typeof v === 'number') return v;
+  const m = String(v).match(/([\d.]+)\s*([kKMGT]?)(?:H|Sol|h)\/s/);
+  if (!m) return num(v);
+  return parseFloat(m[1]) * ({ '':1, k:1e3, K:1e3, M:1e6, G:1e9, T:1e12 }[m[2]]);
+}
+
+/* ------------------------------------------------------------------ ayarlar (Capacitor Preferences) */
+const DEFAULT_PROT = { maxTempC: 42, resumeTempC: 38, chargingOnly: true, minBatteryPct: 20 };
+let cfg = null;        // kayıtlı kullanıcı ayarları
+let device = null;     // MinerPlugin.getDeviceInfo()
+let stats = null;      // son istatistik
+let history = [];      // [[unixSn, H/s], ...]  (10 sn kovalar)
+let consent = false;
+
+async function prefGet(k) { const r = await Prefs.get({ key: k }); return r && r.value != null ? r.value : null; }
+async function prefSet(k, v) { await Prefs.set({ key: k, value: v }); }
+
+function poolById(id) { return POOLS.find(p => p.id === id) || null; }
+function resolvePool(id, url, pass) {
+  if (!id || id === 'none') return null;
+  if (id === 'custom') return url ? { url: url.trim(), password: (pass || 'x').trim() || 'x', api: null, fee: null, name: 'Özel' } : null;
+  const p = poolById(id); return p ? { url: p.url, password: p.pass, api: p.api, fee: p.fee, name: p.name } : null;
+}
+function activePools() {
+  return { primary: resolvePool(cfg.primaryId, cfg.primaryUrl, cfg.primaryPass), backup: resolvePool(cfg.backupId, cfg.backupUrl, cfg.backupPass) };
+}
+/** Şu an kazılan havuz (madenci yedeğe geçtiyse yedek). */
+function currentPool() {
+  const { primary, backup } = activePools();
+  return (stats && stats.running && stats.poolRole === 'backup' && backup) ? backup : primary;
+}
+function poolFee() {
+  if (cfg.poolFee != null && isFinite(cfg.poolFee)) return cfg.poolFee;
+  const p = currentPool(); return p && p.fee != null ? p.fee : null;
+}
+function minerPayload() {
+  const { primary, backup } = activePools();
+  return {
+    consentAccepted: consent,
+    address: cfg.address, worker: cfg.worker, threads: cfg.threads,
+    primary: primary ? { url: primary.url, password: primary.password } : null,
+    backup: backup ? { url: backup.url, password: backup.password } : null,
+    protection: cfg.protection, autoStartOnBoot: !!cfg.autoStartOnBoot,
+  };
+}
+
+/* ------------------------------------------------------------------ ekran yönetimi */
+const SCREENS = ['scrNoApp', 'scrConsent', 'scrPerms', 'scrHome', 'scrFarm', 'scrLog', 'scrSettings'];
+let currentTab = 'home';
+function show(id) { SCREENS.forEach(s => $(s).classList.toggle('hidden', s !== id)); window.scrollTo(0, 0); }
+function goTab(tab) {
+  currentTab = tab;
+  $('tabs').classList.remove('hidden');
+  show({ home: 'scrHome', farm: 'scrFarm', log: 'scrLog', settings: 'scrSettings' }[tab]);
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.go === tab));
+  if (tab === 'home') { drawChart(); refreshPool(); }
+  if (tab === 'farm') refreshPool(true);
+  if (tab === 'log') refreshLogs();
+  if (tab === 'settings') fillSettings(false);
+}
+document.querySelectorAll('nav.tabs button').forEach(b => b.onclick = () => goTab(b.dataset.go));
+
+/* ------------------------------------------------------------------ açılış */
+async function boot() {
+  if (!isNative || !Miner || !Http || !Prefs) {
+    $('apkLink').href = APK_URL;
+    show('scrNoApp');
+    return;
+  }
+  device = await Miner.getDeviceInfo();
+  consent = (await prefGet('consent')) === '1';
+  const raw = await prefGet('config');
+  if (raw) { try { cfg = JSON.parse(raw); } catch { cfg = null; } }
+  if (!cfg) cfg = defaultConfig();
+
+  Miner.addListener('stats', s => onStats(s));
+  try { const s = await Miner.getStats({ history: true }); if (s.history) history = s.history; onStats(s); } catch (e) { /* motor henüz başlamadı */ }
+
+  if (!consent) return showConsent();
+  if (!cfg.address) return startWizard();
+  goTab('home');
+}
+
+function defaultConfig() {
+  const cores = Math.max(1, device.cores || 1);
+  return {
+    address: '', worker: (device.model || 'android').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32) || 'android',
+    threads: Math.max(1, Math.floor(cores / 2)),
+    primaryId: 'luck-eu', primaryUrl: '', primaryPass: 'x',
+    backupId: 'luck-na', backupUrl: '', backupPass: 'x',
+    poolFee: null, protection: { ...DEFAULT_PROT }, autoStartOnBoot: false,
+  };
+}
+
+/* ---- onay ---- */
+function showConsent() {
+  $('tabs').classList.add('hidden');
+  show('scrConsent');
+  $('consentChk').onchange = () => $('consentBtn').disabled = !$('consentChk').checked;
+  $('consentBtn').onclick = async () => {
+    consent = true; await prefSet('consent', '1'); await prefSet('consentAt', new Date().toISOString());
+    startWizard();
+  };
+}
+
+/* ---- kurulum sihirbazı: ayarlar → izinler → ana ekran ---- */
+let wizard = false;
+function startWizard() {
+  wizard = true;
+  $('tabs').classList.add('hidden');
+  show('scrSettings');
+  fillSettings(true);
+}
+
+/* ------------------------------------------------------------------ izinler ekranı */
+const PERMS = [
+  { k:'INTERNET', t:'İnternet', d:'Havuza (stratum) bağlanmak; havuz bakiyesi, Verus ağ verileri ve VRSC/TRY fiyatını okumak için.' },
+  { k:'FOREGROUND_SERVICE', t:'Ön plan servisi', d:'Uygulama kapalıyken veya ekran kilitliyken madenciliği sürdürmek için. Çalışırken her zaman bildirim görünür.' },
+  { k:'FOREGROUND_SERVICE_SPECIAL_USE', t:'Özel amaçlı servis (Android 14+)', d:'Madencilik Android’in hazır servis türlerine uymadığı için “özel kullanım” türü bildirilir.' },
+  { k:'POST_NOTIFICATIONS', t:'Bildirimler', d:'Hashrate, sıcaklık ve Durdur butonunu gösteren kalıcı bildirim için. Madenciliğin arka planda çalıştığını her zaman görebilmeniz içindir.', act:'notif' },
+  { k:'WAKE_LOCK', t:'Uyanık tutma', d:'Ekran kapalıyken işlemcinin uykuya geçip madenciliği kesmemesi için (yalnızca madencilik çalışırken).' },
+  { k:'REQUEST_IGNORE_BATTERY_OPTIMIZATIONS', t:'Pil optimizasyonundan muafiyet', d:'Sistemin uzun süre çalışan madenciliği kendiliğinden kapatmaması için. Sistem size ayrıca soracaktır; reddedebilirsiniz.', act:'battery' },
+  { k:'RECEIVE_BOOT_COMPLETED', t:'Açılışta çalışma', d:'Yalnızca Ayarlar’da “Telefon açılınca madenciliği sürdür” seçeneğini açarsanız kullanılır. Varsayılan kapalıdır.' },
+  { k:'CAMERA', t:'Kamera', d:'Yalnızca Verus adresinizi QR koddan okumak için. Görüntü kaydedilmez ve hiçbir yere gönderilmez.', act:'camera' },
+];
+async function renderPerms() {
+  device = await Miner.getDeviceInfo();
+  const state = { notif: device.notificationsEnabled, battery: device.ignoringBatteryOptimizations, camera: device.cameraGranted };
+  $('permList').innerHTML = PERMS.map(p => {
+    const st = p.act ? (state[p.act] ? '<span class="tag ok">verildi</span>' : '<span class="tag no">verilmedi</span>') : '<span class="tag">otomatik</span>';
+    const btn = p.act && !state[p.act] ? `<button class="btn" data-act="${p.act}">İzin ver</button>` : '';
+    return `<div class="perm"><div class="row between"><b>${esc(p.t)}</b>${st}</div><small>${esc(p.d)}</small><div class="row">${btn}<small class="mute">${esc(p.k)}</small></div></div>`;
+  }).join('');
+  $('permList').querySelectorAll('[data-act]').forEach(b => b.onclick = async () => {
+    const a = b.dataset.act;
+    if (a === 'notif') await Miner.requestNotificationPermission();
+    if (a === 'camera') await Miner.requestCameraPermission();
+    if (a === 'battery') await Miner.requestBatteryOptimizationExemption();
+    setTimeout(renderPerms, a === 'battery' ? 1500 : 200);
+  });
+}
+async function showPerms(fromWizard) {
+  $('tabs').classList.add('hidden');
+  show('scrPerms');
+  await renderPerms();
+  $('permDone').textContent = fromWizard ? 'Kurulumu bitir' : 'Geri';
+  $('permDone').onclick = async () => {
+    if (fromWizard) { wizard = false; await prefSet('firstRunDone', '1'); }
+    goTab(fromWizard ? 'home' : 'settings');
+  };
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('scrPerms').classList.contains('hidden')) renderPerms(); });
+
+/* ------------------------------------------------------------------ ayarlar formu */
+function fillPoolSelect(sel, withNone) {
+  const list = withNone ? [NO_BACKUP, ...POOLS] : POOLS;
+  sel.innerHTML = list.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+}
+fillPoolSelect($('fPool'), false); fillPoolSelect($('fBackup'), true);
+
+function updateFeeHint() {
+  const p = $('fPool').value === 'custom' ? null : poolById($('fPool').value);
+  $('feeHint').textContent = p && p.fee != null
+    ? `Bu havuz için varsayılan %${p.fee}. Güncel ücreti havuzun sitesinden kontrol edin; boş bırakırsanız varsayılan kullanılır.`
+    : 'Özel havuzun ücretini girin; boş bırakılırsa tahmin ücretsiz varsayımıyla hesaplanır (ekranda belirtilir).';
+}
+function fillSettings(isWizard) {
+  $('setTitle').textContent = isWizard ? 'Kurulum' : 'Ayarlar';
+  $('setWizardNote').classList.toggle('hidden', !isWizard);
+  $('setExtra').classList.toggle('hidden', isWizard);
+  $('saveBtn').textContent = isWizard ? 'Kaydet ve devam et' : 'Kaydet';
+  $('setErr').innerHTML = '';
+  $('fAddr').value = cfg.address || ''; checkAddr();
+  $('fPool').value = cfg.primaryId; $('fPoolUrl').value = cfg.primaryUrl || ''; $('fPoolPass').value = cfg.primaryPass || 'x';
+  $('fBackup').value = cfg.backupId || 'none'; $('fBackupUrl').value = cfg.backupUrl || ''; $('fBackupPass').value = cfg.backupPass || 'x';
+  $('fPoolCustom').classList.toggle('hidden', cfg.primaryId !== 'custom');
+  $('fBackupCustom').classList.toggle('hidden', cfg.backupId !== 'custom');
+  $('fFee').value = cfg.poolFee != null ? cfg.poolFee : '';
+  updateFeeHint();
+  $('fWorker').value = cfg.worker;
+  const cores = Math.max(1, device.cores || 1);
+  $('fThreads').max = cores; $('fThreads').value = Math.min(cfg.threads, cores);
+  $('threadsVal').textContent = $('fThreads').value; $('coresVal').textContent = cores;
+  const p = cfg.protection || DEFAULT_PROT;
+  $('fMaxT').value = p.maxTempC; $('fResT').value = p.resumeTempC; $('fMinBat').value = p.minBatteryPct;
+  $('fCharging').checked = !!p.chargingOnly; $('fBoot').checked = !!cfg.autoStartOnBoot;
+  $('devInfo').textContent = `${device.manufacturer} ${device.model} · Android ${device.androidVersion} · ${device.cores} çekirdek · ${device.abi}`;
+  $('binInfo').innerHTML = device.binaryFound ? '<span style="color:var(--ok)">libccminer.so bulundu</span>' : '<span style="color:var(--err)">libccminer.so yok (README)</span>';
+}
+function checkAddr() {
+  const a = $('fAddr').value.trim();
+  const ok = validVerusAddress(a);
+  $('fAddr').classList.toggle('good', ok); $('fAddr').classList.toggle('bad', !!a && !ok);
+  $('addrHint').innerHTML = !a ? 'Ödemeler doğrudan bu adrese yapılır. Base58check ile doğrulanır.'
+    : ok ? '<span style="color:var(--ok)">Geçerli Verus adresi ✓</span>'
+    : '<span style="color:var(--err)">Geçersiz adres: R ile başlayan, sağlama toplamı doğru 34 karakterlik bir Verus adresi olmalı.</span>';
+  return ok;
+}
+$('fAddr').oninput = checkAddr;
+$('fPool').onchange = () => { $('fPoolCustom').classList.toggle('hidden', $('fPool').value !== 'custom'); updateFeeHint(); };
+$('fBackup').onchange = () => $('fBackupCustom').classList.toggle('hidden', $('fBackup').value !== 'custom');
+$('fThreads').oninput = () => $('threadsVal').textContent = $('fThreads').value;
+$('openPerms').onclick = () => showPerms(false);
+
+$('saveBtn').onclick = async () => {
+  const errs = [];
+  const address = $('fAddr').value.trim();
+  if (!validVerusAddress(address)) errs.push('Geçerli bir Verus R-adresi girin.');
+  const stratumRe = /^stratum\+(tcp|ssl):\/\/[A-Za-z0-9.-]+:\d{1,5}$/;
+  const primaryId = $('fPool').value, backupId = $('fBackup').value;
+  const primaryUrl = $('fPoolUrl').value.trim(), backupUrl = $('fBackupUrl').value.trim();
+  if (primaryId === 'custom' && !stratumRe.test(primaryUrl)) errs.push('Özel havuz adresi stratum+tcp://sunucu:port biçiminde olmalı.');
+  if (backupId === 'custom' && !stratumRe.test(backupUrl)) errs.push('Yedek havuz adresi stratum+tcp://sunucu:port biçiminde olmalı.');
+  const primRes = resolvePool(primaryId, primaryUrl, ''), backRes = resolvePool(backupId, backupUrl, '');
+  if (primRes && backRes && primRes.url === backRes.url) errs.push('Yedek havuz ana havuzla aynı olamaz.');
+  const worker = $('fWorker').value.trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32);
+  if (!worker) errs.push('Worker adı boş olamaz.');
+  const maxT = parseFloat($('fMaxT').value), resT = parseFloat($('fResT').value), minBat = parseInt($('fMinBat').value, 10);
+  if (!(maxT >= 30 && maxT <= 60)) errs.push('Durma sıcaklığı 30–60 °C arasında olmalı.');
+  if (!(resT >= 25 && resT < maxT)) errs.push('Devam sıcaklığı durma sıcaklığından düşük olmalı.');
+  if (!(minBat >= 0 && minBat <= 100)) errs.push('Pil alt sınırı 0–100 arasında olmalı.');
+  const feeRaw = $('fFee').value.trim();
+  const fee = feeRaw === '' ? null : parseFloat(feeRaw.replace(',', '.'));
+  if (fee != null && !(fee >= 0 && fee <= 20)) errs.push('Havuz ücreti 0–20 arasında olmalı.');
+  if (errs.length) { $('setErr').innerHTML = `<div class="errbox">${errs.map(esc).join('<br>')}</div>`; return; }
+
+  const addrChanged = cfg.address !== address;
+  cfg = {
+    address, worker, threads: parseInt($('fThreads').value, 10),
+    primaryId, primaryUrl, primaryPass: $('fPoolPass').value.trim() || 'x',
+    backupId, backupUrl, backupPass: $('fBackupPass').value.trim() || 'x',
+    poolFee: fee,
+    protection: { maxTempC: maxT, resumeTempC: resT, chargingOnly: $('fCharging').checked, minBatteryPct: minBat },
+    autoStartOnBoot: $('fBoot').checked,
+  };
+  await prefSet('config', JSON.stringify(cfg));
+  if (addrChanged) { poolCache = null; }
+  // Çalışıyorsa yeni ayarlar hemen uygulanır (madenciyi etkileyen bir şey değiştiyse yeniden başlar).
+  if (stats && stats.running) {
+    try { await Miner.start(minerPayload()); } catch (e) { $('setErr').innerHTML = `<div class="errbox">${esc(e.message)}</div>`; return; }
+  }
+  if (wizard) return showPerms(true);
+  toast('Ayarlar kaydedildi');
+};
+
+/* ------------------------------------------------------------------ QR okuma */
+let qrStream = null, qrTimer = null;
+$('qrBtn').onclick = async () => {
+  const perm = await Miner.requestCameraPermission();
+  if (!perm.granted) { toast('Kamera izni verilmedi; adresi yapıştırabilirsiniz.'); return; }
+  if (!('BarcodeDetector' in window)) { toast('Bu cihazın WebView sürümü QR okumayı desteklemiyor; adresi yapıştırın.', 4000); return; }
+  $('qrModal').classList.remove('hidden');
+  try {
+    qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    const v = $('qrVideo'); v.srcObject = qrStream; await v.play();
+    const det = new BarcodeDetector({ formats: ['qr_code'] });
+    qrTimer = setInterval(async () => {
+      try {
+        const codes = await det.detect(v);
+        for (const c of codes) {
+          const m = String(c.rawValue).match(/R[1-9A-HJ-NP-Za-km-z]{33}/);
+          if (m && validVerusAddress(m[0])) { $('fAddr').value = m[0]; checkAddr(); closeQr(); toast('Adres okundu'); return; }
+          $('qrMsg').textContent = 'QR okundu ama geçerli bir Verus R-adresi içermiyor.';
+        }
+      } catch { /* sonraki kare */ }
+    }, 350);
+  } catch (e) { $('qrMsg').textContent = 'Kamera açılamadı: ' + e.message; }
+};
+function closeQr() {
+  clearInterval(qrTimer); qrTimer = null;
+  if (qrStream) qrStream.getTracks().forEach(t => t.stop()); qrStream = null;
+  $('qrModal').classList.add('hidden');
+}
+$('qrClose').onclick = closeQr;
+
+/* ------------------------------------------------------------------ açıklamalı izin isteği */
+function explain(title, text) {
+  return new Promise(res => {
+    $('exTitle').textContent = title; $('exText').textContent = text;
+    $('explainModal').classList.remove('hidden');
+    $('exYes').onclick = () => { $('explainModal').classList.add('hidden'); res(true); };
+    $('exNo').onclick = () => { $('explainModal').classList.add('hidden'); res(false); };
+  });
+}
+
+/* ------------------------------------------------------------------ başlat / durdur */
+let busy = false;
+$('bigBtn').onclick = async () => {
+  if (busy) return; busy = true;
+  try {
+    if (stats && stats.running) { await Miner.stop(); toast('Madencilik durduruldu'); }
+    else await startMining();
+  } catch (e) {
+    $('homeMsg').innerHTML = `<div class="errbox">${esc(e.message || e)}</div>`;
+  } finally { busy = false; }
+};
+async function startMining() {
+  $('homeMsg').innerHTML = '';
+  if (!consent) return showConsent();
+  if (!validVerusAddress(cfg.address)) { toast('Önce Ayarlar’dan Verus adresinizi girin'); return goTab('settings'); }
+  if (!device.arm64) throw new Error('Bu cihaz arm64-v8a desteklemiyor; madenci yalnızca 64 bit ARM için derlenir.');
+  device = await Miner.getDeviceInfo();
+  if (!device.notificationsEnabled) {
+    const ok = await explain('Bildirim izni', 'Madencilik çalışırken hashrate, sıcaklık ve Durdur butonunu gösteren kalıcı bir bildirim gösterilir. Böylece arka planda kazıldığını her zaman görürsünüz.');
+    if (ok) await Miner.requestNotificationPermission();
+  }
+  if (!device.ignoringBatteryOptimizations && (await prefGet('askedBattery')) !== '1') {
+    await prefSet('askedBattery', '1');
+    const ok = await explain('Pil optimizasyonu', 'Android, uzun süre çalışan uygulamaları pil tasarrufu için kapatabilir. Madenciliğin kesilmemesi için uygulamayı pil optimizasyonundan muaf tutmak ister misiniz? Sistem ayrıca onay isteyecek.');
+    if (ok) await Miner.requestBatteryOptimizationExemption();
+  }
+  await Miner.start(minerPayload());
+  toast('Madencilik başlatıldı');
+}
+
+/* ------------------------------------------------------------------ canlı istatistik */
+let lastStatsAt = 0;
+function onStats(s) {
+  stats = s; lastStatsAt = Date.now();
+  if (s.running && s.ts) {
+    const t = Math.floor(s.ts / 1000), b = Math.floor(t / 10) * 10, last = history[history.length - 1];
+    if (last && last[0] === b) { last[2] = (last[2] || 1) + 1; last[1] += (s.hashrate - last[1]) / last[2]; }
+    else history.push([b, s.hashrate, 1]);
+    const cutoff = t - 3600; while (history.length && history[0][0] < cutoff) history.shift();
+  }
+  renderStats();
+}
+function renderStats() {
+  const s = stats; if (!s) return;
+  const st = s.state || 'stopped';
+  $('statePill').className = 'pill st-' + st; $('stateText').textContent = STATE_TR[st] || st;
+  const big = $('bigBtn');
+  big.classList.toggle('stop', !!s.running);
+  big.firstChild.nodeValue = s.running ? 'DURDUR' : 'BAŞLAT';
+  $('bigSub').textContent = s.running ? `${s.threads} thread` : (cfg && cfg.threads ? `${cfg.threads} thread` : '');
+  let line = STATE_TR[st] || st;
+  if (st === 'paused' && s.pauseReason) line = 'Duraklatıldı — ' + s.pauseReason;
+  if (st === 'mining' && s.blockHeight) line += ` · blok ${s.blockHeight}`;
+  if (st === 'retrying' && s.connFailures) line += ` (deneme ${s.connFailures}/3)`;
+  $('statusLine').textContent = line;
+  if (s.lastError && (st === 'error' || st === 'retrying')) $('homeMsg').innerHTML = `<div class="errbox">${esc(s.lastError)}</div>`;
+  else if (st === 'paused') $('homeMsg').innerHTML = `<div class="infobox">Cihaz koruması devrede. Koşullar düzelince madencilik kendiliğinden sürer.</div>`;
+  else if (!busy) $('homeMsg').innerHTML = '';
+
+  $('sHash').innerHTML = `${fmtMH(s.hashrate)} <small>MH/s</small>`;
+  $('sAvg').innerHTML = `${fmtMH(s.avg15)} <small>MH/s</small>`;
+  $('sAcc').textContent = s.accepted ?? '—';
+  $('sRej').textContent = s.rejected ?? '—';
+  $('sUp').textContent = fmtDur(s.uptime);
+  $('sMine').textContent = fmtDur(s.miningTime);
+  const p = (cfg && cfg.protection) || DEFAULT_PROT;
+  const t = s.temperature;
+  $('sTemp').innerHTML = t == null ? '—' : `<span style="color:${t >= p.maxTempC ? 'var(--err)' : t >= p.resumeTempC ? 'var(--warn)' : 'inherit'}">${t.toFixed(1)}</span> <small>°C</small>`;
+  const tn = s.thermalName || 'UNSUPPORTED';
+  $('sTherm').innerHTML = `<span style="color:${s.thermalStatus >= 3 ? 'var(--err)' : s.thermalStatus >= 2 ? 'var(--warn)' : 'inherit'}">${esc(THERM_TR[tn] || tn)}</span>`;
+  $('sBat').innerHTML = s.batteryLevel >= 0 ? `%${s.batteryLevel} <small>${s.charging ? '⚡ şarjda' : 'pilde'}</small>` : '—';
+  const pool = s.pool ? String(s.pool).replace(/^stratum\+(tcp|ssl):\/\//, '') : '—';
+  $('sPool').innerHTML = `${esc(pool)}${s.running && s.poolRole === 'backup' ? ' <small style="color:var(--warn)">(yedek)</small>' : ''}`;
+  if (currentTab === 'home' && !document.hidden) drawChart();
+  renderEstimate();
+}
+// Madenci kapalıyken "stats" olayı gelmez; cihaz değerleri için seyrek yoklama.
+setInterval(async () => {
+  if (!Miner || document.hidden) return;
+  if (Date.now() - lastStatsAt > 2500) { try { onStats(await Miner.getStats({ history: false })); } catch {} }
+}, 3000);
+
+/* ------------------------------------------------------------------ grafik (saf canvas) */
+function drawChart() {
+  const c = $('chart'); if (!c || c.offsetParent === null) return;
+  const dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+  if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const now = Math.floor(Date.now() / 1000), from = now - 3600;
+  const pts = history.filter(p => p[0] >= from);
+  const L = 36, R = 6, T = 8, B = 20, pw = W - L - R, ph = H - T - B;
+  const maxMH = Math.max(0.01, ...pts.map(p => p[1] / 1e6));
+  const niceMax = (() => { const e = Math.pow(10, Math.floor(Math.log10(maxMH))); for (const m of [1, 2, 2.5, 5, 10]) if (m * e >= maxMH) return m * e; return 10 * e; })();
+  g.font = '11px system-ui'; g.fillStyle = '#8b98a7'; g.strokeStyle = '#2a323d'; g.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = T + ph - ph * i / 4; g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke();
+    g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText((niceMax * i / 4).toFixed(niceMax < 1 ? 2 : 1), L - 5, y);
+  }
+  g.textAlign = 'center'; g.textBaseline = 'top';
+  [60, 45, 30, 15, 0].forEach(m => g.fillText(m ? `-${m}dk` : 'şimdi', L + pw * (1 - m / 60), T + ph + 5));
+  $('chartMax').textContent = pts.length ? `en yüksek ${maxMH.toFixed(2)} MH/s` : '';
+  if (!pts.length) { g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Henüz veri yok — madencilik başlayınca dolacak', L + pw / 2, T + ph / 2); return; }
+  const X = t => L + pw * (t - from) / 3600, Y = h => T + ph - ph * Math.min(1, (h / 1e6) / niceMax);
+  // 30 sn'den uzun boşluklar (durdurulmuş dönemler) çizgide kesik gösterilir
+  const segs = []; let cur = [];
+  pts.forEach((p, i) => { if (i && p[0] - pts[i - 1][0] > 30) { segs.push(cur); cur = []; } cur.push(p); }); segs.push(cur);
+  const grad = g.createLinearGradient(0, T, 0, T + ph); grad.addColorStop(0, '#3fb6ff55'); grad.addColorStop(1, '#3fb6ff00');
+  for (const s of segs) {
+    if (!s.length) continue;
+    g.beginPath(); s.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1])));
+    g.strokeStyle = '#3fb6ff'; g.lineWidth = 2; g.stroke();
+    g.lineTo(X(s[s.length - 1][0]), T + ph); g.lineTo(X(s[0][0]), T + ph); g.closePath(); g.fillStyle = grad; g.fill();
+  }
+}
+window.addEventListener('resize', drawChart);
+
+/* ------------------------------------------------------------------ havuz API'leri */
+let poolCache = null, poolLoading = false;
+const POOL_API = {
+  async luckpool(addr) {
+    const j = await httpJson(API.luckMiner(addr));
+    let ps = null; try { ps = await httpJson(API.luckStats); } catch {}
+    const workers = (Array.isArray(j.workers) ? j.workers : j.workers && typeof j.workers === 'object' ? Object.entries(j.workers).map(([k, v]) => ({ name: k, ...(typeof v === 'object' ? v : { hashrate: v }) })) : [])
+      .map(w => parseWorker(w, addr));
+    return {
+      source: 'luckpool.net',
+      balance: num(j.balance), unpaid: null, immature: num(j.immature), paid: num(j.paid),
+      threshold: findNum(j, /min.*pay|payout.*(threshold|min)|threshold/i) ?? findNum(ps, /min.*pay|payout.*(threshold|min)|paymentThreshold/i),
+      poolHashrate: parseHashStr(j.hashrateString) ?? num(j.hashrate),
+      workers,
+      network: ps ? { hashrate: findNum(ps, /^network.*hash|networkHashrate|nethash/i), difficulty: findNum(ps, /difficulty/i), reward: findNum(ps, /^(block)?reward$/i), src: 'luckpool.net' } : null,
+    };
+  },
+  async zergpool(addr) {
+    const j = await httpJson(API.zergWallet(addr));
+    if (j && j.error) throw new Error(j.error);
+    let cur = null; try { const all = await httpJson(API.zergCurrencies); cur = all && (all.VRSC || all.vrsc); } catch {}
+    const workers = (Array.isArray(j.miners) ? j.miners : []).map(m => ({
+      name: m.ID || m.id || m.worker || m.password || '—',
+      hashrate: num(m.accepted), lastSeen: null, extra: [m.version, m.algo].filter(Boolean).join(' · '),
+    }));
+    return {
+      source: 'zergpool.com',
+      balance: num(j.balance), unpaid: num(j.unpaid), immature: num(j.unsold), paid: null, paid24h: num(j.paid24h), total: num(j.total),
+      threshold: findNum(cur, /min.*pay|payout.*min|minpay/i),
+      poolHashrate: workers.reduce((a, w) => a + (w.hashrate || 0), 0) || null,
+      workers,
+      network: cur ? { hashrate: num(cur.network_hashrate) ?? findNum(cur, /network.*hash/i), difficulty: num(cur.difficulty), reward: num(cur.reward), src: 'zergpool.com' } : null,
+    };
+  },
+};
+function parseWorker(w, addr) {
+  if (typeof w === 'string') {
+    // Örn. "Radres.worker:1234567:..." — alanlar ":" ile ayrılır.
+    const parts = w.split(':');
+    let name = parts[0]; if (name.startsWith(addr + '.')) name = name.slice(addr.length + 1);
+    let hashrate = null, lastSeen = null;
+    for (const p of parts.slice(1)) {
+      if (/H\/s/i.test(p) && hashrate == null) hashrate = parseHashStr(p);
+      else if (/^\d{10}(\d{3})?$/.test(p) && lastSeen == null) lastSeen = p.length === 10 ? +p * 1000 : +p;
+      else if (hashrate == null && isFinite(+p) && +p > 0) hashrate = +p;
+    }
+    return { name, hashrate, lastSeen };
+  }
+  const name = String(w.name || w.worker || w.id || w.ID || '—').replace(addr + '.', '');
+  const hr = parseHashStr(w.hashrateString) ?? num(w.hashrate) ?? num(w.hr);
+  let ls = num(w.lastShare ?? w.last_share ?? w.lastSeen ?? w.last_seen ?? w.time);
+  if (ls && ls < 1e12) ls *= 1000;
+  return { name, hashrate: hr, lastSeen: ls };
+}
+async function refreshPool(force) {
+  if (!cfg || !validVerusAddress(cfg.address)) { renderPool(); loadNetwork(); return; }
+  const pool = currentPool();
+  if (!pool || !pool.api) { poolCache = { none: true, pool }; renderPool(); loadNetwork(); return; }
+  if (poolLoading) return;
+  if (!force && poolCache && !poolCache.error && poolCache.api === pool.api && Date.now() - poolCache.at < 60000) { renderPool(); return; }
+  poolLoading = true;
+  try { const d = await POOL_API[pool.api](cfg.address); poolCache = { ...d, api: pool.api, at: Date.now() }; }
+  catch (e) { poolCache = { error: e.message, api: pool.api, at: Date.now() }; }
+  finally { poolLoading = false; }
+  renderPool();
+  loadNetwork();
+}
+function renderPool() {
+  const c = poolCache;
+  if (!cfg || !validVerusAddress(cfg.address)) { $('balBody').innerHTML = '<p class="mute">Ayarlar’dan Verus adresinizi girin.</p>'; $('farmBody').innerHTML = $('balBody').innerHTML; return; }
+  if (!c) return;
+  if (c.none) {
+    const msg = '<p class="mute">Seçili havuz (özel stratum) için desteklenen bir API yok; bakiye ve worker listesi havuzun kendi sitesinden görülebilir.</p>';
+    $('balBody').innerHTML = msg; $('farmBody').innerHTML = msg; return;
+  }
+  if (c.error) {
+    const msg = `<div class="errbox">Havuz API'sine ulaşılamadı: ${esc(c.error)}</div>`;
+    $('balBody').innerHTML = msg; $('farmBody').innerHTML = msg; $('balUpd').textContent = clock(); return;
+  }
+  const v = x => x == null ? '<span class="mute">API vermiyor</span>' : nf(x, 6) + ' VRSC';
+  $('balBody').innerHTML = `
+    <div class="kv"><span>Bakiye (onaylı)</span><b>${v(c.balance)}</b></div>
+    <div class="kv"><span>Ödenmemiş</span><b>${v(c.unpaid != null ? c.unpaid : (c.balance != null || c.immature != null ? (c.balance || 0) + (c.immature || 0) : null))}</b></div>
+    <div class="kv"><span>Olgunlaşmamış</span><b>${v(c.immature)}</b></div>
+    ${c.paid24h != null ? `<div class="kv"><span>Son 24 saatte ödenen</span><b>${v(c.paid24h)}</b></div>` : `<div class="kv"><span>Toplam ödenen</span><b>${v(c.paid)}</b></div>`}
+    <div class="kv"><span>Ödeme eşiği</span><b>${v(c.threshold)}</b></div>
+    <div class="kv"><span>Adresinizin havuz hashrate'i</span><b>${c.poolHashrate != null ? fmtHash(c.poolHashrate) : '<span class="mute">—</span>'}</b></div>
+    <p class="hint">Kaynak: ${esc(c.source)} API · adres ${esc(cfg.address.slice(0, 8))}…</p>`;
+  $('balUpd').textContent = new Date(c.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  // Çiftlik
+  $('farmSub').textContent = `${c.source} · ${cfg.address.slice(0, 10)}… adresindeki worker'lar · ${new Date(c.at).toLocaleTimeString('tr-TR')}`;
+  if (!c.workers.length) { $('farmBody').innerHTML = '<p class="mute">Havuz bu adres için aktif worker bildirmiyor. Madencilik başladıktan sonra havuzun ilk share’i görmesi birkaç dakika sürebilir.</p>'; return; }
+  const total = c.workers.reduce((a, w) => a + (w.hashrate || 0), 0);
+  $('farmBody').innerHTML = `<div class="kv"><span>${c.workers.length} worker</span><b>toplam ${fmtHash(total)}</b></div>` +
+    c.workers.sort((a, b) => (b.hashrate || 0) - (a.hashrate || 0)).map(w => `
+      <div class="worker"><div><div class="n">${esc(w.name)}${w.name === cfg.worker ? ' <span class="tag ok">bu cihaz</span>' : ''}</div>
+      <small>${w.lastSeen ? 'son görülme: ' + ago(w.lastSeen) : 'son görülme: havuz API’si vermiyor'}${w.extra ? ' · ' + esc(w.extra) : ''}</small></div>
+      <div class="h">${w.hashrate != null ? fmtHash(w.hashrate) : '—'}</div></div>`).join('');
+}
+$('farmRefresh').onclick = () => refreshPool(true);
+setInterval(() => { if (!document.hidden && (currentTab === 'home' || currentTab === 'farm')) refreshPool(false); }, 60000);
+
+/* ------------------------------------------------------------------ ağ verileri + fiyat + tahmin */
+let net = null, netLoading = false, price = null;
+async function loadNetwork(force) {
+  if (netLoading || (!force && net && Date.now() - net.at < 10 * 60000)) return renderEstimate();
+  netLoading = true;
+  const n = { at: Date.now(), src: {} };
+  // 1) Verus düğümü (JSON-RPC): ağ hashrate'i, zorluk, son blokların PoW/PoS dağılımı ve blok ödülü
+  try {
+    const mi = await rpc('getmininginfo');
+    n.height = num(mi.blocks); n.hashrate = num(mi.networkhashps); n.difficulty = num(mi.difficulty);
+    if (n.hashrate != null) n.src.hashrate = 'Verus düğümü (getmininginfo.networkhashps)';
+    if (n.difficulty != null) n.src.difficulty = 'Verus düğümü (getmininginfo)';
+    if (n.height) {
+      let pow = 0, total = 0, rewardTx = null;
+      for (let i = 0; i < 20; i++) {
+        const b = await rpc('getblock', [String(n.height - i), 1]);
+        if (!b || !b.validationtype) continue;
+        total++;
+        if (b.validationtype === 'work') { pow++; if (!rewardTx && b.tx && b.tx.length) rewardTx = b.tx[0]; }
+      }
+      if (total >= 10) { n.powShare = pow / total; n.src.powShare = `son ${total} bloğun ${pow} tanesi PoW (Verus düğümü)`; }
+      if (rewardTx) {
+        const tx = await rpc('getrawtransaction', [rewardTx, 1]);
+        const sum = (tx.vout || []).reduce((a, o) => a + (num(o.value) || 0), 0);
+        if (sum > 0) { n.reward = sum; n.src.reward = 'son PoW bloğunun coinbase çıktıları (ödül + işlem ücretleri)'; }
+      }
+    }
+  } catch (e) { n.rpcError = e.message; }
+  // 2) Verus explorer yedeği
+  if (n.hashrate == null || n.difficulty == null) {
+    try { if (n.hashrate == null) { const v = num(await httpJson(API.explorer + '/getnetworkhashps')); if (v) { n.hashrate = v; n.src.hashrate = 'explorer.verus.io'; } } } catch {}
+    try { if (n.difficulty == null) { const v = num(await httpJson(API.explorer + '/getdifficulty')); if (v) { n.difficulty = v; n.src.difficulty = 'explorer.verus.io'; } } } catch {}
+  }
+  // 3) Havuz API'si yedeği
+  const pn = poolCache && poolCache.network;
+  if (pn) {
+    if (n.hashrate == null && pn.hashrate) { n.hashrate = pn.hashrate; n.src.hashrate = pn.src + ' (havuz API)'; }
+    if (n.difficulty == null && pn.difficulty) { n.difficulty = pn.difficulty; n.src.difficulty = pn.src + ' (havuz API)'; }
+    if (n.reward == null && pn.reward) { n.reward = pn.reward; n.src.reward = pn.src + ' (havuz API)'; }
+  }
+  net = n; netLoading = false;
+  await loadPrice();
+  renderEstimate();
+}
+async function loadPrice() {
+  try {
+    const j = await httpJson(API.coingecko);
+    const v = j && j['verus-coin'];
+    if (v && num(v.try) != null) price = { try: num(v.try), usd: num(v.usd), at: Date.now() };
+  } catch (e) { price = price || { error: e.message }; }
+}
+function renderEstimate() {
+  if (!$('estBody')) return;
+  if (!net) { $('estBody').innerHTML = '<p class="mute">Ağ verileri yükleniyor…</p>'; return; }
+  const myHs = stats ? (stats.avg15 > 0 ? stats.avg15 : stats.hashrate) : 0;
+  const hsLabel = stats && stats.avg15 > 0 ? '15 dk ortalama hashrate’iniz' : 'anlık hashrate’iniz';
+  const fee = poolFee();
+  const powShare = net.powShare != null ? net.powShare : 0.5;
+  const missing = [];
+  if (!net.hashrate) missing.push('ağ hashrate’i');
+  if (!net.reward) missing.push('blok ödülü');
+  let body = '';
+  if (missing.length) {
+    body = `<div class="warnbox">Tahmin hesaplanamıyor: ${missing.join(' ve ')} hiçbir kaynaktan alınamadı${net.rpcError ? ` (Verus düğümü: ${esc(net.rpcError)})` : ''}. Uydurma değer kullanılmaz.</div>`;
+  } else if (!myHs) {
+    body = '<p class="mute">Madencilik çalışmıyor; hashrate 0 olduğu için tahmini kazanç 0. Başlattıktan sonra gerçek hashrate’inizle hesaplanır.</p>';
+  } else {
+    const blocksPerDay = 86400 / BLOCK_TIME_S;
+    const daily = (myHs / net.hashrate) * blocksPerDay * powShare * net.reward * (1 - (fee || 0) / 100);
+    const dTry = price && price.try != null ? daily * price.try : null;
+    body = `
+      <div class="grid">
+        <div class="stat"><div class="k">Günlük</div><div class="v">${nf(daily, 5)} <small>VRSC</small></div></div>
+        <div class="stat"><div class="k">Günlük (TRY)</div><div class="v">${tl(dTry)}</div></div>
+        <div class="stat"><div class="k">Aylık (30 gün)</div><div class="v">${nf(daily * 30, 4)} <small>VRSC</small></div></div>
+        <div class="stat"><div class="k">Aylık (TRY)</div><div class="v">${tl(dTry != null ? dTry * 30 : null)}</div></div>
+      </div>`;
+  }
+  const src = x => x ? ' — ' + esc(x) : ' <span class="mute">(hiçbir kaynaktan alınamadı)</span>';
+  const li = [
+    `Hashrate: ${hsLabel} = <b>${fmtHash(myHs)}</b> (madenciden)`,
+    `Ağ hashrate’i: <b>${net.hashrate ? fmtHash(net.hashrate) : '—'}</b>${src(net.src.hashrate)}`,
+    `Ağ zorluğu: <b>${net.difficulty != null ? nf(net.difficulty, 2) : '—'}</b>${src(net.src.difficulty)}${net.height ? ` · blok ${net.height}` : ''}`,
+    `Blok ödülü: <b>${net.reward ? nf(net.reward, 4) + ' VRSC' : '—'}</b>${src(net.src.reward)}`,
+    `Blok süresi: ${BLOCK_TIME_S} sn (Verus protokol hedefi) → günde ${86400 / BLOCK_TIME_S} blok`,
+    net.powShare != null ? `PoW blok payı: <b>%${(powShare * 100).toFixed(0)}</b> — ${esc(net.src.powShare)}`
+      : `PoW blok payı: <b>%50 varsayıldı</b> (Verus hibrit PoW/PoS; son bloklar okunamadı)`,
+    fee != null ? `Havuz ücreti: %${fee}${cfg.poolFee != null ? ' (sizin girdiğiniz)' : ' (havuzun varsayılanı)'}` : 'Havuz ücreti: bilinmiyor, %0 alındı',
+    price && price.try != null ? `Fiyat: 1 VRSC = <b>${tl(price.try)}</b> (CoinGecko, ${new Date(price.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })})` : `Fiyat: CoinGecko’dan alınamadı${price && price.error ? ' (' + esc(price.error) + ')' : ''}`,
+    'Formül: (sizin hashrate / ağ hashrate) × günlük blok × PoW payı × blok ödülü × (1 − havuz ücreti)',
+    'Şans, yetim (orphan) bloklar, zorluk ve fiyat değişimleri, elektrik maliyeti ve cihaz yıpranması dahil değildir.',
+  ];
+  $('estBody').innerHTML = body + `<h3 style="font-size:13px;color:var(--mute);margin-bottom:0">Hesabın varsayımları ve kaynakları</h3><ul class="assume">${li.map(x => `<li>${x}</li>`).join('')}</ul>`;
+  $('estUpd').textContent = new Date(net.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+}
+setInterval(() => { if (!document.hidden && net) loadNetwork(); }, 60000);
+setInterval(async () => { if (!document.hidden && isNative) { await loadPrice(); renderEstimate(); } }, 5 * 60000);
+
+/* ------------------------------------------------------------------ log ekranı */
+let logLines = [];
+async function refreshLogs() {
+  if (!Miner) return;
+  const r = await Miner.getLogs();
+  logLines = r.lines || [];
+  $('logCount').textContent = `${logLines.length}/500 satır`;
+  const pre = $('logPre');
+  const atBottom = pre.scrollTop + pre.clientHeight >= pre.scrollHeight - 30;
+  pre.innerHTML = logLines.length ? logLines.map(l => {
+    const cls = /accepted/i.test(l) ? (/booooo|rejected/i.test(l) ? 'l-bad' : 'l-ok')
+      : /\[uygulama\]/.test(l) ? 'l-app' : /error|fail|hata|interrupted/i.test(l) ? 'l-bad' : /block \d+|difficulty/i.test(l) ? 'l-job' : '';
+    return cls ? `<span class="${cls}">${esc(l)}</span>` : esc(l);
+  }).join('\n') : 'Log yok. Madencilik başlatıldığında madencinin ham çıktısı burada görünür.';
+  if ($('logFollow').checked || atBottom) pre.scrollTop = pre.scrollHeight;
+}
+setInterval(() => { if (currentTab === 'log' && !document.hidden) refreshLogs(); }, 2000);
+$('logCopy').onclick = async () => { await Miner.copyText({ text: logLines.join('\n') }); toast('Log panoya kopyalandı'); };
+$('logShare').onclick = () => Miner.shareText({ text: logLines.join('\n'), title: 'Verus madenci logu' });
+
+boot().catch(e => {
+  document.body.insertAdjacentHTML('afterbegin', `<div class="screen full"><div class="errbox">Başlatma hatası: ${esc(e.message || e)}</div></div>`);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "appId": "io.verusmadenci.app",
+  "appName": "Verus Madenci",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "CapacitorHttp": { "enabled": true }
+  }
+}
