@@ -10,7 +10,7 @@
 #  Gereksinimler (Linux veya macOS):
 #    - Android NDK r26+ (ANDROID_NDK_HOME veya ANDROID_NDK_ROOT ayarlı olmalı)
 #    - git, curl, make, perl, autoconf, automake, libtool, pkg-config, file
-#      Debian/Ubuntu: sudo apt install git curl make perl autoconf automake libtool pkg-config file
+#      Debian/Ubuntu: sudo apt install git curl make perl autoconf automake libtool libtool-bin pkg-config file
 #
 #  Kullanım:
 #    export ANDROID_NDK_HOME=$HOME/Android/Sdk/ndk/27.2.12479018
@@ -67,7 +67,7 @@ export STRIP="$TC/bin/llvm-strip"
 export NM="$TC/bin/llvm-nm"
 [ -x "$CC" ] || die "Derleyici yok: $CC (API=$API bu NDK'da destekleniyor mu?)"
 
-for t in git curl make perl autoreconf libtool file; do
+for t in git curl make perl autoreconf libtoolize file; do
   command -v "$t" >/dev/null 2>&1 || command -v "g$t" >/dev/null 2>&1 || die "'$t' kurulu değil."
 done
 

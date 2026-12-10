@@ -31,7 +31,7 @@ jobs:
           node-version: '24'
 
       - name: Derleme araçları
-        run: sudo apt-get update && sudo apt-get install -y autoconf automake libtool pkg-config file
+        run: sudo apt-get update && sudo apt-get install -y autoconf automake libtool libtool-bin pkg-config file
 
       - name: ccminer bağımlılık önbelleği
         uses: actions/cache@v4
