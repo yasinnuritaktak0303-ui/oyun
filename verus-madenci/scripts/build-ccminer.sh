@@ -138,13 +138,22 @@ fi
 # ----------------------------------------------------------------------------- ccminer derleme
 log "ccminer derleniyor (arm64-v8a, armv8-a+crypto, API $API)"
 make distclean >/dev/null 2>&1 || true
+# ccminer'ın configure.ac dosyası libcurl'ün LIBCURL_CHECK_CONFIG makrosunu kullanır; bu makro
+# libcurl.m4 içindedir. Derlediğimiz curl'ün kurduğu kopyayı aclocal'a gösteriyoruz.
+CURL_M4_DIR=""
+for d in "$PREFIX/share/aclocal" "$WORK/src/curl-${CURL_VERSION}/docs/libcurl"; do
+  [ -f "$d/libcurl.m4" ] && { CURL_M4_DIR="$d"; break; }
+done
+[ -n "$CURL_M4_DIR" ] || die "libcurl.m4 bulunamadı (curl derlemesi eksik)."
+export ACLOCAL_PATH="$CURL_M4_DIR${ACLOCAL_PATH:+:$ACLOCAL_PATH}"
+export PATH="$PREFIX/bin:$PATH"   # curl-config
 ./autogen.sh
 
 ARCH_FLAGS="-march=armv8-a+crypto -mtune=cortex-a76"
 COMMON_FLAGS="-O3 -fPIE -fPIC $ARCH_FLAGS -I$PREFIX/include -D__ANDROID_API__=$API -Wno-error"
 
 ./configure --host="$TARGET" \
-  --with-curl="$PREFIX" --with-crypto="$PREFIX" \
+  --with-libcurl="$PREFIX" \
   CC="$CC" CXX="$CXX" AR="$AR" RANLIB="$RANLIB" \
   CFLAGS="$COMMON_FLAGS" \
   CXXFLAGS="$COMMON_FLAGS -std=gnu++14" \
