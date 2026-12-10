@@ -158,7 +158,7 @@ COMMON_FLAGS="-O3 -fPIE -fPIC $ARCH_FLAGS -I$PREFIX/include -D__ANDROID_API__=$A
   CFLAGS="$COMMON_FLAGS" \
   CXXFLAGS="$COMMON_FLAGS -std=gnu++14" \
   CPPFLAGS="-I$PREFIX/include" \
-  LDFLAGS="-L$PREFIX/lib -pie -static-libstdc++" \
+  LDFLAGS="-L$PREFIX/lib -pie -static-libstdc++ -fopenmp -static-openmp" \
   LIBS="-lcurl -lssl -lcrypto -lz -lm -ldl"
 
 make -j"$JOBS"
@@ -179,6 +179,11 @@ if "$TC/bin/llvm-readelf" -d "$OUT" | grep -q 'NEEDED.*libc++_shared'; then
   die "libc++_shared.so bağımlılığı var; -static-libstdc++ uygulanmamış."
 fi
 "$TC/bin/llvm-readelf" -d "$OUT" | grep NEEDED || true
+# Yalnızca Android'in sistemde sağladığı kütüphanelere bağımlı olabilir (libomp.so, libc++_shared.so vb. yok).
+SYSTEM_LIBS="libc.so libm.so libdl.so liblog.so libz.so"
+for lib in $("$TC/bin/llvm-readelf" -d "$OUT" | sed -n 's/.*Shared library: \[\(.*\)\]/\1/p'); do
+  case " $SYSTEM_LIBS " in *" $lib "*) ;; *) die "Android'de bulunmayan kütüphaneye bağımlılık: $lib" ;; esac
+done
 
 cp "$WORK/ccminer-commit.txt" "$ROOT/ccminer-commit.txt"
 log "Tamam: $OUT ($(du -h "$OUT" | cut -f1))"
