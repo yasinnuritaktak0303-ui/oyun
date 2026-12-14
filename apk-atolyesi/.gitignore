@@ -1,0 +1,20 @@
+# Gradle ve derleme çıktıları (yalnızca modül kökündeki build klasörleri;
+# kaynak kodundaki "build" paketleri yok sayılmamalı)
+/.gradle/
+/build/
+/app/build/
+/core/build/
+/shell/build/
+/.kotlin/
+/local.properties
+/.idea/
+*.iml
+
+# :shell modülünden otomatik kopyalanan şablonlar (her derlemede yeniden üretilir)
+/app/src/main/assets/shell.apk
+/app/src/main/assets/shell.aab
+
+# İmza anahtarları asla depoya girmemeli
+*.jks
+*.keystore
+*.p12

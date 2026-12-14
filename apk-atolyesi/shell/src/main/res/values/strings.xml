@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_title">Sayfa yüklenemedi</string>
+    <string name="error_message">Oyun dosyaları açılamadı. Uygulamayı yeniden başlatmayı dene.</string>
+    <string name="error_details">Ayrıntı: %1$s</string>
+    <string name="error_retry">Tekrar dene</string>
+    <string name="error_crashed">Görüntüleme motoru beklenmedik şekilde kapandı.</string>
+    <string name="exit_title">Çıkış</string>
+    <string name="exit_message">Uygulamadan çıkmak istiyor musun?</string>
+    <string name="exit_yes">Çık</string>
+    <string name="exit_no">Vazgeç</string>
+    <string name="no_browser">Bu bağlantıyı açacak bir uygulama bulunamadı.</string>
+</resources>

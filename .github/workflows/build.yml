@@ -1,0 +1,105 @@
+# APK Atölyesi: telefondan bilgisayarsız derleme.
+# Sıra: :shell (şablon APK + AAB) -> :core testleri -> :app (APK Atölyesi uygulaması).
+# Herhangi bir test başarısız olursa iş durur ve uygulama derlenmez.
+name: APK Atölyesi
+
+on:
+  push:
+    paths:
+      - "apk-atolyesi/**"
+      - ".github/workflows/build.yml"
+  pull_request:
+    paths:
+      - "apk-atolyesi/**"
+      - ".github/workflows/build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-atolyesi-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apk-atolyesi
+    env:
+      # Uygulamanın kendi imza anahtarı (isteğe bağlı). Tanımlı değilse debug anahtarı kullanılır.
+      HAS_RELEASE_KEY: ${{ secrets.APK_ATOLYESI_KEYSTORE_BASE64 != '' }}
+      APK_ATOLYESI_KEYSTORE_PASSWORD: ${{ secrets.APK_ATOLYESI_KEYSTORE_PASSWORD }}
+      APK_ATOLYESI_KEY_ALIAS: ${{ secrets.APK_ATOLYESI_KEY_ALIAS }}
+      APK_ATOLYESI_KEY_PASSWORD: ${{ secrets.APK_ATOLYESI_KEY_PASSWORD }}
+      APK_ATOLYESI_VERSION_CODE: ${{ github.run_number }}
+
+    steps:
+      - name: Kodu al
+        uses: actions/checkout@v7
+
+      - name: JDK 21 kur
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Gradle kur (önbellekli, wrapper olmadan)
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "9.7.1"
+          cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master' }}
+
+      - name: İmza anahtarını Secrets'tan çöz
+        if: env.HAS_RELEASE_KEY == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.APK_ATOLYESI_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/apk-atolyesi-release.keystore"
+          echo "APK_ATOLYESI_KEYSTORE_PATH=$RUNNER_TEMP/apk-atolyesi-release.keystore" >> "$GITHUB_ENV"
+          echo "Uygulama, Secrets'taki anahtarla imzalanacak."
+
+      - name: Anahtar yoksa bilgi ver
+        if: env.HAS_RELEASE_KEY != 'true'
+        run: echo "::notice::APK_ATOLYESI_KEYSTORE_BASE64 tanımlı değil; uygulama debug anahtarıyla imzalanacak."
+
+      - name: 1) Şablon uygulamayı derle (:shell APK + AAB)
+        run: gradle --no-daemon --stacktrace :shell:assembleRelease :shell:bundleRelease
+
+      - name: Şablonların kopyalandığını kontrol et
+        run: |
+          ls -l app/src/main/assets/shell.apk app/src/main/assets/shell.aab
+          unzip -l app/src/main/assets/shell.apk | grep -E "AndroidManifest.xml|resources.arsc|assets/www/index.html"
+          unzip -l app/src/main/assets/shell.aab | grep -E "base/manifest/AndroidManifest.xml|base/resources.pb|BundleConfig.pb"
+
+      - name: 2) Çekirdek testleri (:core — APK/AAB üret, apksig + bundletool ile doğrula)
+        run: gradle --no-daemon --stacktrace :core:test
+
+      - name: Test raporunu yükle
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: core-test-raporu
+          path: |
+            apk-atolyesi/core/build/reports/tests/test/
+            apk-atolyesi/core/build/test-results/test/
+          if-no-files-found: ignore
+
+      - name: 3) APK Atölyesi uygulamasını derle (:app)
+        run: gradle --no-daemon --stacktrace :app:assembleRelease
+
+      - name: APK imzasını doğrula
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          cp "$APK" "$RUNNER_TEMP/APK-Atolyesi-${{ github.run_number }}.apk"
+
+      - name: Uygulama APK'sını yükle
+        uses: actions/upload-artifact@v7
+        with:
+          name: APK-Atolyesi-${{ github.run_number }}
+          path: ${{ runner.temp }}/APK-Atolyesi-${{ github.run_number }}.apk
+          if-no-files-found: error

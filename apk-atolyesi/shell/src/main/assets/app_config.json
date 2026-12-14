@@ -1,0 +1,7 @@
+{
+  "orientation": "auto",
+  "fullscreen": false,
+  "keepScreenOn": false,
+  "statusBarColor": "#000000",
+  "backBehavior": "back"
+}

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Paket kutusu -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,30 L76,42 L76,66 L54,78 L32,66 L32,42 Z" />
+    <path
+        android:fillColor="#C5CAE9"
+        android:pathData="M54,54 L76,42 L76,66 L54,78 Z" />
+    <path
+        android:fillColor="#9FA8DA"
+        android:pathData="M54,54 L32,42 L32,66 L54,78 Z" />
+    <!-- Kod işareti -->
+    <path
+        android:fillColor="#283593"
+        android:pathData="M46.5,57.5 L41,53 L46.5,48.5 L48,50.2 L44.4,53 L48,55.8 Z M61.5,57.5 L60,55.8 L63.6,53 L60,50.2 L61.5,48.5 L67,53 Z" />
+</vector>

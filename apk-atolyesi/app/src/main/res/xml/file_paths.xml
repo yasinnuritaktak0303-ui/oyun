@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <files-path name="projeler" path="projects/" />
+    <files-path name="magaza" path="store/" />
+    <cache-path name="gecici" path="share/" />
+</paths>
