@@ -72,6 +72,19 @@ object TestSupport {
         return ProcessResult(process.exitValue(), output)
     }
 
+    /** Android SDK'daki en yeni build-tools sürümünün aapt2 aracı (yoksa null). */
+    fun aapt2(): File? {
+        val sdk = listOfNotNull(System.getenv("ANDROID_HOME"), System.getenv("ANDROID_SDK_ROOT"))
+            .map(::File).firstOrNull { it.isDirectory } ?: return null
+        val versions = File(sdk, "build-tools").listFiles()?.filter { File(it, "aapt2").isFile } ?: return null
+        val latest = versions.maxWithOrNull(compareBy<File>(
+            { it.name.split('.').getOrNull(0)?.toIntOrNull() ?: 0 },
+            { it.name.split('.').getOrNull(1)?.toIntOrNull() ?: 0 },
+            { it.name.split('.').getOrNull(2)?.takeWhile(Char::isDigit)?.toIntOrNull() ?: 0 },
+        )) ?: return null
+        return File(latest, "aapt2")
+    }
+
     fun bundletool(vararg args: String): ProcessResult {
         val classpath = System.getProperty("apkatolyesi.bundletoolClasspath")
         check(!classpath.isNullOrBlank()) { "bundletool sınıf yolu tanımlı değil" }

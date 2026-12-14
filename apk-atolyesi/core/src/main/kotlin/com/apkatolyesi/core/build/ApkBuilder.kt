@@ -70,7 +70,8 @@ class ApkBuilder(
                 }
 
                 val icons = runStep(BuildStep.REPLACE_ICONS, BuildErrorKind.ICON_FAILED) {
-                    renderIcons(reader, "", input.icon, BuildStep.REPLACE_ICONS)
+                    val tableIcons = BinaryManifestEditor.launcherIconPaths(reader.readBytes(reader[ARSC]!!))
+                    renderIcons(reader, "", input.icon, BuildStep.REPLACE_ICONS, tableIcons)
                 }
 
                 val signatureFiles = runStep(BuildStep.REMOVE_OLD_SIGNATURE, BuildErrorKind.UNKNOWN) {

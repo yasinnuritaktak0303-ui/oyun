@@ -95,13 +95,29 @@ abstract class TemplateBuilder(
     }
 
     /** Şablondaki ic_launcher.png dosyalarını bulup her biri için uygun boyutta ikon üretir. */
-    protected fun renderIcons(reader: ZipReader, prefix: String, icon: IconRenderer, step: BuildStep): Map<String, ByteArray> {
+    protected fun renderIcons(
+        reader: ZipReader,
+        prefix: String,
+        icon: IconRenderer,
+        step: BuildStep,
+        tableIcons: Map<String, Int> = emptyMap(),
+    ): Map<String, ByteArray> {
         val regex = Regex("^" + Regex.escape(prefix) + "res/mipmap-([a-z]+dpi)(-v\\d+)?/ic_launcher\\.png$")
         val result = LinkedHashMap<String, ByteArray>()
         for (entry in reader.entries) {
-            val match = regex.matchEntire(entry.name) ?: continue
-            val density = match.groupValues[1]
-            val size = ICON_SIZES[density] ?: continue
+            val match = regex.matchEntire(entry.name)
+            val density: String
+            val size: Int
+            if (match != null) {
+                density = match.groupValues[1]
+                size = ICON_SIZES[density] ?: continue
+            } else {
+                // Kısaltılmış yollar: yoğunluk kaynak tablosundan gelir (160 dpi = 48 px).
+                val dpi = tableIcons[entry.name.removePrefix(prefix)] ?: continue
+                if (dpi <= 0 || dpi >= 0xFFFE) continue
+                density = "${dpi}dpi"
+                size = (48 * dpi + 80) / 160
+            }
             val png = icon.renderPng(size)
             if (png.size < 8 || png[1] != 'P'.code.toByte() || png[2] != 'N'.code.toByte() || png[3] != 'G'.code.toByte()) {
                 throw BuildException(step, BuildErrorKind.ICON_FAILED, "İkon PNG olarak üretilemedi ($density)")

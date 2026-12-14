@@ -110,4 +110,27 @@ object BinaryManifestEditor {
         val table = TableBlock.load(ByteArrayInputStream(arscBytes))
         return table.listPackages().map { it.name }
     }
+
+    /**
+     * resources.arsc içinden ic_launcher ikonunun PNG dosya yollarını ve yoğunluklarını (dpi) bulur.
+     * Sürüm derlemelerinde AGP dosya yollarını kısaltır (ör. res/mipmap-hdpi/ic_launcher.png -> res/Xy.png),
+     * bu yüzden yollar kaynak tablosundan okunur.
+     */
+    fun launcherIconPaths(arscBytes: ByteArray, iconName: String = "ic_launcher"): Map<String, Int> {
+        val table = TableBlock.load(ByteArrayInputStream(arscBytes))
+        val result = LinkedHashMap<String, Int>()
+        for (packageBlock in table.listPackages()) {
+            for (type in listOf("mipmap", "drawable")) {
+                val entries = packageBlock.getEntries(type, iconName) ?: continue
+                while (entries.hasNext()) {
+                    val entry = entries.next() ?: continue
+                    if (entry.isNull || entry.isComplex || entry.valueType != ValueType.STRING) continue
+                    val path = entry.valueAsString ?: continue
+                    if (!path.endsWith(".png")) continue
+                    result[path] = entry.resConfig?.densityValue ?: 0
+                }
+            }
+        }
+        return result
+    }
 }

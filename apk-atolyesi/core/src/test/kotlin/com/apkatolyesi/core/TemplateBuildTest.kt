@@ -107,14 +107,15 @@ class TemplateBuildTest {
             assertTrue(config.contains("\"backBehavior\": \"confirm\""))
             assertTrue(config.contains("#112233"))
 
-            val icons = zip.entries.filter { it.name.matches(Regex("res/mipmap-[a-z]+dpi(-v\\d+)?/ic_launcher\\.png")) }
-            assertEquals("5 yoğunlukta ikon olmalı", 5, icons.size)
-            for (icon in icons) {
-                val image = ImageIO.read(zip.readBytes(icon).inputStream())
-                val density = Regex("mipmap-([a-z]+dpi)").find(icon.name)!!.groupValues[1]
-                val expected = mapOf("mdpi" to 48, "hdpi" to 72, "xhdpi" to 96, "xxhdpi" to 144, "xxxhdpi" to 192)[density]
-                assertEquals(icon.name, expected, image.width)
-                assertEquals(icon.name, expected, image.height)
+            // Yollar sürüm derlemesinde kısaltılmış olabilir; ikonlar kaynak tablosundan bulunur.
+            val iconPaths = BinaryManifestEditor.launcherIconPaths(zip.readBytes(arsc))
+            val pngIcons = iconPaths.filterKeys { zip[it] != null }
+            assertEquals("5 yoğunlukta ikon olmalı: $iconPaths", 5, pngIcons.size)
+            for ((path, dpi) in pngIcons) {
+                val image = ImageIO.read(zip.readBytes(zip[path]!!).inputStream())
+                val expected = (48 * dpi + 80) / 160
+                assertEquals(path, expected, image.width)
+                assertEquals(path, expected, image.height)
             }
             assertTrue(zip.entries.any { it.name == "META-INF/CERT.SF" })
         }
@@ -235,7 +236,10 @@ class TemplateBuildTest {
         // bundletool build-apks ile APK seti
         val apks = File(TestSupport.outputDir, "varda.apks")
         apks.delete()
-        val buildApks = TestSupport.bundletool("build-apks", "--bundle=${aab.absolutePath}", "--output=${apks.absolutePath}", "--overwrite")
+        val buildApksArgs = mutableListOf("build-apks", "--bundle=${aab.absolutePath}", "--output=${apks.absolutePath}", "--overwrite")
+        // Maven'daki bundletool aapt2 içermez; Android SDK varsa onun aapt2'si kullanılır.
+        TestSupport.aapt2()?.let { buildApksArgs += "--aapt2=${it.absolutePath}" }
+        val buildApks = TestSupport.bundletool(*buildApksArgs.toTypedArray())
         println(buildApks.output)
         assertEquals("bundletool build-apks başarısız:\n${buildApks.output}", 0, buildApks.exitCode)
         assertTrue(apks.isFile && apks.length() > 0)
